@@ -1,0 +1,155 @@
+import React from "react";
+import { configureStore, createSlice } from "@reduxjs/toolkit";
+import { Provider, useDispatch, useSelector } from "react-redux";
+
+const cartSlice = createSlice({
+  name: "cart",
+  initialState: { items: [] },
+  reducers: {
+    addToCart: (state, action) => {
+      const item = action.payload;
+      const existing = state.items.find((p) => p.id === item.id);
+      if (existing) existing.quantity += 1;
+      else state.items.push({ ...item, quantity: 1 });
+    },
+    removeFromCart: (state, action) => {
+      state.items = state.items.filter((p) => p.id !== action.payload);
+    },
+    increaseQuantity: (state, action) => {
+      const item = state.items.find((p) => p.id === action.payload);
+      if (item) item.quantity += 1;
+    },
+    decreaseQuantity: (state, action) => {
+      const item = state.items.find((p) => p.id === action.payload);
+      if (item && item.quantity > 1) item.quantity -= 1;
+    },
+  },
+});
+
+const { addToCart, removeFromCart, increaseQuantity, decreaseQuantity } =
+  cartSlice.actions;
+
+const store = configureStore({
+  reducer: { cart: cartSlice.reducer },
+});
+
+const products = [
+  { id: 1, name: "Laptop", price: 800 },
+  { id: 2, name: "Smartphone", price: 500 },
+  { id: 3, name: "Headphones", price: 100 },
+];
+
+const ProductList = () => {
+  const dispatch = useDispatch();
+  return (
+    <div style={{ textAlign: "center" }}>
+      <h2>🛍️ Product List</h2>
+      <table style={styles.table}>
+        <thead>
+          <tr>
+            <th style={styles.header}>Product</th>
+            <th style={styles.header}>Price</th>
+            <th style={styles.header}>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {products.map((p) => (
+            <tr key={p.id}>
+              <td style={styles.cell}>{p.name}</td>
+              <td style={styles.cell}>${p.price}</td>
+              <td style={styles.cell}>
+                <button onClick={() => dispatch(addToCart(p))}>
+                  Add to Cart ➕
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+const Cart = () => {
+  const items = useSelector((state) => state.cart.items);
+  const dispatch = useDispatch();
+  const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+
+  if (items.length === 0)
+    return <h3 style={{ textAlign: "center" }}>🛒 Cart is empty</h3>;
+
+  return (
+    <div style={{ textAlign: "center", marginTop: "40px" }}>
+      <h2>🛒 Shopping Cart</h2>
+      <table style={styles.table}>
+        <thead>
+          <tr>
+            <th style={styles.header}>Product</th>
+            <th style={styles.header}>Price</th>
+            <th style={styles.header}>Qty</th>
+            <th style={styles.header}>Total</th>
+            <th style={styles.header}>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((i) => (
+            <tr key={i.id}>
+              <td style={styles.cell}>{i.name}</td>
+              <td style={styles.cell}>${i.price}</td>
+              <td style={styles.cell}>{i.quantity}</td>
+              <td style={styles.cell}>${i.price * i.quantity}</td>
+              <td style={styles.cell}>
+                <button onClick={() => dispatch(increaseQuantity(i.id))}>
+                  ➕
+                </button>
+                <button onClick={() => dispatch(decreaseQuantity(i.id))}>
+                  ➖
+                </button>
+                <button onClick={() => dispatch(removeFromCart(i.id))}>
+                  ❌
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <h3>Total: ${total}</h3>
+    </div>
+  );
+};
+
+const AppContent = () => {
+  const count = useSelector((state) =>
+    state.cart.items.reduce((sum, i) => sum + i.quantity, 0)
+  );
+  return (
+    <div>
+      <header style={styles.headerBar}>
+        <h1>🛒 Redux Toolkit Shopping Cart</h1>
+        <p>Cart Items: {count}</p>
+      </header>
+      <ProductList />
+      <Cart />
+    </div>
+  );
+};
+
+const App = () => (
+  <Provider store={store}>
+    <AppContent />
+  </Provider>
+);
+
+const styles = {
+  table: { margin: "0 auto", borderCollapse: "collapse", width: "70%" },
+  header: { borderBottom: "2px solid black", padding: "10px" },
+  cell: { borderBottom: "1px solid gray", padding: "8px" },
+  headerBar: {
+    textAlign: "center",
+    backgroundColor: "#282c34",
+    color: "white",
+    padding: "15px",
+  },
+};
+
+export default App;
